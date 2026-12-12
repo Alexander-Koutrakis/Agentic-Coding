@@ -54,6 +54,22 @@ def test_no_canary_flag(target, capsys):
     assert "PASS init: wrote 4" in capsys.readouterr().out
 
 
+def test_perf_flag_installs_the_perf_library(target, capsys):
+    assert init_project.main(["--target", str(target), "--perf"]) == 0
+
+    perf = target / "Game/Assets/Kit/Perf"
+    assert (perf / "Runtime/Kit.Perf.asmdef").is_file() and (perf / "Runtime/PerfRunner.cs").is_file()
+    assert (perf / "Toy/ToyInstances.cs").is_file()
+    assert (perf / "Tests/PlayMode/ToyInstancesSweepTests.cs").is_file()
+    assert "Kit assets written without .meta files" in capsys.readouterr().out
+
+
+def test_perf_library_is_opt_in(target):
+    init_project.main(["--target", str(target)])
+
+    assert not (target / "Game/Assets/Kit/Perf").exists()
+
+
 def test_canary_path_when_the_repo_is_the_unity_project(tmp_path):
     subprocess.run(["git", "init", "-q", str(tmp_path)], check=True)
     (tmp_path / "Assets").mkdir()
@@ -87,5 +103,5 @@ def test_not_a_repo_is_exit_2(tmp_path):
 
 def test_real_templates_have_no_unknown_placeholders():
     values = {"name": "n", "unity_project": "u", "date": "d"}
-    for _, text in init_project.plan(KIT, values, canary=True):
+    for _, text in init_project.plan(KIT, values, canary=True, perf=True):
         assert "{{" not in text

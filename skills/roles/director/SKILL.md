@@ -10,7 +10,7 @@ A brief has `Status: approved`. Not before.
 
 ## Inputs & access
 - The approved `feature.md`, `${CLAUDE_PLUGIN_ROOT}/templates/implementation-plan.md`, `${CLAUDE_PLUGIN_ROOT}/templates/task-card.md`.
-- Style guides, in `${CLAUDE_PLUGIN_ROOT}/skills/style/`: `csharp-architecture.md` and `minimal-code.md` always; `csharp-performance.md` if any task is hot-path; `shader.md` if any task is a shader.
+- Style guides: `csharp-architecture.md` and `minimal-code.md` always; `csharp-performance.md` if any task is hot-path; `shader.md` if any task is a shader. Read each from the project's `skills/style/` when it has that file, else from `${CLAUDE_PLUGIN_ROOT}/skills/style/`.
 - Read the repo with search first (`Grep`, `Glob`), whole files only when needed.
 - Write access: `docs/features/<name>/implementation-plan.md` and `docs/tasks/`. No source files.
 

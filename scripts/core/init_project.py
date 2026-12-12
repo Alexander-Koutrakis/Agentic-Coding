@@ -1,11 +1,13 @@
 """Write the project-owned kit files into a target Unity repo (a plugin cannot ship them).
 
-    python init_project.py --target PATH [--name NAME] [--unity-project REL] [--no-canary]
+    python init_project.py --target PATH [--name NAME] [--unity-project REL] [--no-canary] [--perf]
 
 Writes CLAUDE.md, .gitattributes, docs/HANDOFF.md, logs/friction-log.md from the kit's templates/project/, and
 the canary (templates/unity-canary/ -> <unity project>/Assets/Kit/Canary/: a tiny assembly with 3 EditMode tests, so
-the first `unity-check` has tests to run and a known-good PASS). --no-canary skips it. Unity creates the .meta files
-when the Editor refreshes; commit them with the canary.
+the first `unity-check` has tests to run and a known-good PASS). --no-canary skips it. --perf also writes the perf
+harness library (templates/unity-perf/ -> <unity project>/Assets/Kit/Perf/: Kit.Perf, a toy feature and its PlayMode
+sweep test), which `unity-perf-harness` builds on. Unity creates the .meta files when the Editor refreshes; commit
+them with the files.
 Never overwrites: a file that already exists is reported as SKIPPED and left alone.
 --unity-project defaults to the one folder under the target that holds Assets/ and ProjectSettings/.
 Exit 0 ok, 2 bad input. Next step it prints: run setup_git.py once in the target.
@@ -38,7 +40,11 @@ def attributes_text(kit: Path = KIT) -> str:
     return (kit / ".gitattributes").read_text(encoding="utf-8")
 
 
-def plan(kit: Path, values: dict[str, str], canary: bool = False) -> list[tuple[str, str]]:
+def copy_tree(src: Path, root: str) -> list[tuple[str, str]]:
+    return [(f"{root}/{p.relative_to(src).as_posix()}", p.read_text(encoding="utf-8")) for p in sorted(src.rglob("*")) if p.is_file()]
+
+
+def plan(kit: Path, values: dict[str, str], canary: bool = False, perf: bool = False) -> list[tuple[str, str]]:
     tpl = kit / "templates" / "project"
     read = lambda name: fill((tpl / name).read_text(encoding="utf-8"), values)  # noqa: E731
     files = [
@@ -47,11 +53,11 @@ def plan(kit: Path, values: dict[str, str], canary: bool = False) -> list[tuple[
         ("docs/HANDOFF.md", read("HANDOFF.md")),
         ("logs/friction-log.md", read("friction-log.md")),
     ]
+    kit_assets = f"{values['unity_project']}/Assets/Kit".removeprefix("./")
     if canary:
-        src = kit / "templates" / "unity-canary"
-        root = f"{values['unity_project']}/Assets/Kit/Canary".removeprefix("./")
-        for path in sorted(p for p in src.rglob("*") if p.is_file()):
-            files.append((f"{root}/{path.relative_to(src).as_posix()}", path.read_text(encoding="utf-8")))
+        files += copy_tree(kit / "templates" / "unity-canary", f"{kit_assets}/Canary")
+    if perf:
+        files += copy_tree(kit / "templates" / "unity-perf", f"{kit_assets}/Perf")
     return files
 
 
@@ -61,6 +67,7 @@ def main(argv: list[str] | None = None, kit: Path = KIT) -> int:
     parser.add_argument("--name")
     parser.add_argument("--unity-project")
     parser.add_argument("--no-canary", action="store_true", help="do not install the canary test assembly")
+    parser.add_argument("--perf", action="store_true", help="also install the perf harness library (Assets/Kit/Perf)")
     args = parser.parse_args(argv)
 
     target = Path(args.target).resolve()
@@ -74,7 +81,7 @@ def main(argv: list[str] | None = None, kit: Path = KIT) -> int:
     values = {"name": args.name or target.name, "unity_project": unity, "date": datetime.date.today().isoformat()}
 
     written, skipped = [], []
-    for rel, text in plan(kit, values, canary=not args.no_canary):
+    for rel, text in plan(kit, values, canary=not args.no_canary, perf=args.perf):
         path = target / rel
         if path.exists():
             skipped.append(rel)
@@ -83,8 +90,8 @@ def main(argv: list[str] | None = None, kit: Path = KIT) -> int:
         path.write_text(text, encoding="utf-8", newline="\n")
         written.append(rel)
     print(f"PASS init: wrote {len(written)} ({', '.join(written) or '-'}); SKIPPED existing {len(skipped)} ({', '.join(skipped) or '-'}); unity project '{unity}'")
-    if any("/Canary/" in rel or rel.startswith("Assets/Kit/Canary") for rel in written):
-        print("Canary written without .meta files: open the project in Unity (it creates them), then commit the canary with its .meta files.")
+    if any("Kit/Canary/" in rel or "Kit/Perf/" in rel for rel in written):
+        print("Kit assets written without .meta files: open the project in Unity (it creates them), then commit them with their .meta files.")
     print(f"Next, in the target: python \"{(kit / 'scripts/core/setup_git.py').as_posix()}\" --repo .")
     return 0
 

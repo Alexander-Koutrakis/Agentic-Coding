@@ -22,7 +22,7 @@ It ships as a Claude Code plugin named `agentic-kit`, plus a script that writes 
    ```
    python <kit>/scripts/core/init_project.py --target <your repo> --name "<project name>"
    ```
-   This creates `CLAUDE.md` (agent rules), `.gitattributes` (LF for Unity YAML, Git LFS for binaries, UnityYAMLMerge), `docs/HANDOFF.md` and `logs/friction-log.md`.
+   This creates `CLAUDE.md` (agent rules), `.gitattributes` (LF for Unity YAML, Git LFS for binaries, UnityYAMLMerge), `docs/HANDOFF.md` and `logs/friction-log.md`. Add `--perf` to also install the perf harness library (`Assets/Kit/Perf/`) that `unity-perf-harness` builds on.
 4. Once per clone of your project, register the Git LFS hooks and the Unity YAML merge driver:
    ```
    python <kit>/scripts/core/setup_git.py --repo <your repo>
@@ -37,7 +37,7 @@ It ships as a Claude Code plugin named `agentic-kit`, plus a script that writes 
 | `skills/style/` | one-page style guides the roles load (C# architecture, C# performance, shader, minimal code) |
 | `scripts/unity/` | file gates (`file_gates.py` runs them), perf analysis |
 | `scripts/core/` | `init_project.py`, `setup_git.py`, `unity_merge.py`, `docs_check.py` (checks briefs, plans and task cards) |
-| `templates/` | brief, implementation plan and task card formats; `templates/project/` is what `init_project.py` writes |
+| `templates/` | brief, implementation plan and task card formats; `templates/project/` is what `init_project.py` writes; `templates/unity-canary/` and `templates/unity-perf/` (with `--perf`) are the Unity assemblies it installs |
 
 ## How agents work with it
 - One branch per feature (`feature/<name>`), one commit per task card. Agents never push or merge.

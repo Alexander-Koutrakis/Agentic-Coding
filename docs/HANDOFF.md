@@ -1,13 +1,13 @@
 # HANDOFF
 
-Read this first, then `docs/IMPLEMENTATION_PLAN.md`. Update it at the end of every session
+Read this first; read `docs/IMPLEMENTATION_PLAN.md` when a change touches a decision it records. Update it at the end of every session
 (newest entry on top, keep "Current state" and "Next step" current).
 
 ## Current state
 - Phase: **1 — Verification (Unity)**. The repo is the kit only: no Unity project inside (D32). It is a Claude Code plugin (`agentic-kit`, D31) plus `scripts/core/init_project.py` for target projects; `README.md` has the install steps.
 - Built and exercised on the old test project (git history, last at commit `1deeaff`): the loop edit → refresh → wait → console → tests through UnityMCP (`unity-wait-ready`, `unity-check`), the file gates (`scripts/unity/file_gates.py`: format, assets, scope, code rules; one recorded base per card, D28), the perf harness (`unity-perf-harness`, `perf_analyze.py`), and the feature pipeline (role skills, style guides, templates, `docs_check.py`; run end to end once, D25).
 - Git: `.gitattributes` (LF, UnityYAMLMerge, LFS for new binaries) with `setup_git.py` + `unity_merge.py` (D29); one branch per feature, one commit per task card (D30).
-- Script tests: `pytest scripts` (254 passed). Unity-side behaviour is checked only inside a real Unity project.
+- Script tests: `pytest scripts` (262 passed). Unity-side behaviour is checked only inside a real Unity project.
 - Not pushed: the human pushes (`main`).
 
 ## Next step
@@ -15,11 +15,16 @@ Read this first, then `docs/IMPLEMENTATION_PLAN.md`. Update it at the end of eve
 2. Open friction items: T1-1 to T1-7 and T1-13 to T1-18 in `logs/friction-log.md` (rows about grass or paths in the old test project are history).
 3. Gate follow-ups: KIT005 (max 3 parameters); fail on `UNT` performance warnings in changed files only; new-violations check counts per file and rule; `unity-check` does not verify the analyzer DLL's `RoslynAnalyzer` label.
 4. Perf harness follow-ups: `perf_check.py` as a gate over `report.json`; loaded reference point for the drift check; per-pass GPU time; baselines (`Perf/<feature>/baseline.json`).
-5. Perf canary: the EditMode canary now ships (`templates/unity-canary/`, installed by `init_project.py`); the perf harness still has no known-good fixture (the old `Kit.Perf` toy feature is in the tag).
+5. Perf harness: `Kit.Perf` with its toy feature and sweep test ships again (`templates/unity-perf/`, `init_project.py --perf`, D35); not yet compiled or run in a real project.
 6. Open questions: reference machine for perf budgets; Ponytail ladder worth measured; kit for C++/Vulkan later (D8). See plan §6.
 7. Later: player-build numbers, visual gate (screenshot diff).
 
 ## Session log
+
+### 2026-12-12 (rules trim, from a Sacrifice session) — branch `chore/branches-not-worktrees`
+- Branches, not worktrees (D33): kit rules, project template. Role skills read a project's own `skills/style/` guide first (D34). `Kit.Perf` restored from `1deeaff` into `templates/unity-perf/`, installed with `init_project.py --perf` (D35).
+- Trimmed: this file's rules (Unity, gate and profiler sections live only in `templates/project/CLAUDE.md`; the plan is read on demand); `unity-check` (gate fix notes in `gates.md`), `unity-wait-ready` (fallback in `fallback.md`), `unity-perf-harness` (one-marker recipe in `profiler-frames.md`); source tags removed. Lessons from Sacrifice moved in: dirty scenes before tests, Play Mode settings restore, `SaveAssetIfDirty`, render-loop crash, unfocused GPU time.
+- Script tests: `pytest scripts` 262 passed (2 new `init_project --perf` tests). Not exercised in Unity yet: the edited skills and the restored `Kit.Perf` (not compiled in a project since `1deeaff`).
 
 ### 2026-10-13 (tag dropped) — task 020
 - Deleted the local tag `test-project-snapshot` (human decision: history is enough). References now name commit `1deeaff`, the last commit that holds the test project. Docs only; tests not rerun.

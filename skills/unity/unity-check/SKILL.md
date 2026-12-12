@@ -10,65 +10,51 @@ At the end of every Unity change, before you report done, commit or hand off. A 
 
 ## Inputs & access
 - The Unity project path, relative to the repo root.
-- The task card, `docs/tasks/<NNN-name>.md`, for the scope gate. If there is no card (for example a check on `main`), the scope gate does not run and the result line says `scope: no card`.
-- Python scripts in `${CLAUDE_PLUGIN_ROOT}/scripts/unity/` (run from the project's repo root with `uv`; they only read files and git, never the bridge) and the .NET SDK for `dotnet format`.
-- Skill `unity-wait-ready` (step 1 below).
-- UnityMCP tools `read_console`, `run_tests`, `get_test_job`.
-- The test assemblies to run: the ones the card names. If the card says `Tests: none` (the area has no tests), use `--compile-only` in step 8. Otherwise default to every assembly you added or touched; if unsure, run all of EditMode.
-- Never run batch-mode tests while the Editor has the project open.
+- The task card, `docs/tasks/<NNN-name>.md`, for the scope gate. Without a card (for example a check on `main`) the scope gate does not run and the result line says `scope: no card`.
+- Scripts in `${CLAUDE_PLUGIN_ROOT}/scripts/unity/`, run from the repo root with `uv` (they read files and git only), and the .NET SDK for `dotnet format`.
+- Skill `unity-wait-ready`. UnityMCP `read_console`, `run_tests`, `get_test_job`, `execute_code`.
+- Test assemblies: the ones the card names. `Tests: none` on the card means `--compile-only` in step 8. If the card names none, run the assemblies you added or touched; if unsure, all of EditMode.
+- Batch-mode tests cannot run while the Editor has the project open.
 
 ## Steps
-0. **File gates**, one command. Run `run` right after your last edit and before any Unity refresh: on an idle machine it takes about 10 s, and 33 to 122 s while the Editor is importing (timing review). Run from the repo root, with the card for the task:
+0. **File gates.** Run them right after your last edit, before any Unity refresh (about 10 s on an idle machine, up to 2 minutes while the Editor imports). From the repo root:
    ```
    uv run --no-project python "${CLAUDE_PLUGIN_ROOT}/scripts/unity/file_gates.py" begin --project "<project>" --card docs/tasks/<card>.md
    uv run --no-project python "${CLAUDE_PLUGIN_ROOT}/scripts/unity/file_gates.py" run --project "<project>"
    ```
-   - `begin` runs **once, when the task starts** (before your first edit; the lead's brief says so). It records HEAD as the task's base, the card and the branch; on any other branch (for example `main` after the merge) the record is ignored. Every gate then compares against that same base, so earlier committed work (brief, plan, other cards) is never flagged (T1-8, T1-12). Without a record for the current branch the base is `main`. The next task needs its own `begin`, run after the previous card's commit: on a feature branch with several cards this moves the base to the new HEAD, so the scope gate sees only this card's changes.
-   - `run` runs format, assets, scope, code-rules in that order and stops at the first one that does not pass. It prints that gate's `FAIL <gate>: ...` line and up to 10 details (full report in `.agent/logs/<gate>.txt`). Do not refresh or compile after a failure.
-   - Exit 1: that `FAIL <gate>: ...` line **is** the result line; paste it and its details.
-   - Exit 2 (`ERROR ...`, a bad path, missing tool, unreadable card): the result line is `FAIL <gate>: ERROR ...` with the script's text. Fix the call; do not skip the gate.
-   - Exit 0: it prints `PASS file-gates: ... base <sha>` and saves it. Do not retype it: step 8 composes the final line from it.
-   - No task card (for example a check on `main`): run `run` without `begin`. The line says `scope: no card`.
-   - Single gates still work on their own (`${CLAUDE_PLUGIN_ROOT}/scripts/unity/format_check.py`, `asset_check.py`, `scope_check.py`, `code_rules.py`; same `--project`, optional `--base`), for example to re-check one gate while fixing it.
-   - **format:** changed `.cs` files under `Assets/` vs the project's `.editorconfig`. Fix the file; never reformat files the task did not touch.
-   - **assets:** `.meta` pairs, orphans, GUIDs on disk; `.meta` staged/committed together with its asset. Never write a `.meta` by hand: fix it through the Editor (refresh) or ask.
-   - **scope:** changed files vs the card's `scope` block, `ProjectSettings/`/`Packages/` need approval, tests not deleted or weakened. Do not widen the card's scope yourself; ask.
-   - **code-rules:** new violations only, in changed non-test `.cs` files: KIT001 `UnityEditor` in runtime code outside `#if UNITY_EDITOR`, KIT002 scene searches/`SendMessage` and KIT003 LINQ in `Update`/`LateUpdate`/`FixedUpdate`/`OnGUI`, KIT004 `Debug.Log`. Fix the code. A justified exception is `// kit-allow KIT00N: <reason>` (same line, or alone on the line above); the PASS line counts them, so the reviewer sees them. Never add a `kit-allow` just to pass without a real reason.
-1. **Compile.** Run `unity-wait-ready`. If it does not report ready, the gate is FAIL.
-2. **Console errors.** `read_console` with `action="get"`, `types=["error"]`, `count="20"`. Ignore only the bridge's own lines: their text starts with `MCP-FOR-UNITY` after rich-text tags (`<b><color=#cc3333>MCP-FOR-UNITY</color></b>: ...`). Any other error means FAIL, and the entries (file, line, column, CS or UNT code) are the evidence. A `UNT` error is an analyzer error (Microsoft.Unity.Analyzers, severities in `Assets/Default.ruleset`): fix the code, do not weaken the ruleset. If there are errors, stop here; do not run tests against stale assemblies.
-   **Analyzers loaded?** Right after `unity-wait-ready`, before any console clear (a cleared console hides a load failure), also read warnings once with `filter_text="CS8032"` and once with `filter_text="analyzer"`. Any `CS8032` or "analyzer ... could not be loaded" line means `FAIL analyzers: not loaded` plus that line. A gate that silently stops analyzing must not pass.
-3. **Warnings.** `read_console` with `types=["warning"]`. Report them, but ignore the bridge's own `MCP-FOR-UNITY` lines (as in step 2). Warnings you introduced are fixed; others are listed. List the `UNT` ones on their own line, `analyzer warnings: N` (performance rules; in v1 they do not fail the gate). N goes into the PASS line.
-4. **Run tests.** Skip this step and steps 5 and 6 when the card says `Tests: none`: go to step 7, then use `--compile-only` in step 8. `finish` refuses `--compile-only` if the task changed test code. Otherwise `run_tests` with `mode="EditMode"`, `assembly_names=[...]`, `include_failed_tests=true`. For PlayMode use `mode="PlayMode"` and `init_timeout=120000`. If a run is rejected as already running, call `run_tests` with `clear_stuck=true` once (a lost job after a domain reload) and retry once.
-5. **Wait for results.** `get_test_job` with `wait_timeout=30`. Repeat until `status` is `succeeded` or `failed`. One call is normally enough. Stop after about 5 minutes and report a timeout as FAIL.
-6. **Collect failures.** On `failed`, read `progress.failures_so_far[]` (`full_name`, `message`). The message holds expected vs actual.
-7. **Console again.** Read errors once more. Errors that appeared during the run are FAIL.
-8. **Compose the PASS line.** Do not type it. Run:
+   - `begin` runs once, when the task starts, before your first edit. It records HEAD as the task's base, with the card and the branch, so every gate compares against that base and earlier committed work (brief, plan, other cards) is never flagged. On a feature branch, run it for each card after the previous card's commit. With no record for the current branch the base is `main`. With no card, skip `begin`.
+   - `run` runs format, assets, scope and code-rules in that order and stops at the first gate that fails.
+   - Exit 0 prints `PASS file-gates: ... base <sha>` and saves it; step 8 builds the final line from it.
+   - Exit 1 prints `FAIL <gate>: ...` with up to 10 details (full report in `.agent/logs/<gate>.txt`). That line is the result: paste it, then fix the cause with `${CLAUDE_PLUGIN_ROOT}/skills/unity/unity-check/gates.md`. Refresh and compile only after the file gates pass.
+   - Exit 2 (`ERROR ...`: a bad path, a missing tool, an unreadable card): the result is `FAIL <gate>: ERROR ...` with the script's text. Fix the call and run it again.
+1. **Compile.** Run `unity-wait-ready`. Not ready is FAIL.
+2. **Console errors.** `read_console` with `action="get"`, `types=["error"]`, `count="20"`. Skip only the bridge's own lines: their text starts with `MCP-FOR-UNITY` after rich-text tags. Any other error is FAIL, with its entries (file, line, column, CS or UNT code) as the evidence; stop here, since tests would run against stale assemblies. A `UNT` error comes from the Unity analyzers (severities in `Assets/Default.ruleset`): fix the code and keep the ruleset as it is.
+   **Analyzers loaded?** Right after `unity-wait-ready`, before any console clear, read warnings once with `filter_text="CS8032"` and once with `filter_text="analyzer"`. A `CS8032` or "analyzer ... could not be loaded" line is `FAIL analyzers: not loaded` plus that line.
+3. **Warnings.** `read_console` with `types=["warning"]`, skipping the bridge's lines. Fix the warnings you introduced and list the others. Count the `UNT` ones as `analyzer warnings: N` (they do not fail the gate); N goes into step 8.
+4. **Run tests.** With `Tests: none`, go to step 7 and use `--compile-only` in step 8 (`finish` refuses it when the task changed test code).
+   - First check for unsaved scenes: the test runner saves dirty scenes to disk. Through `execute_code`, read `isDirty` of every loaded scene (`EditorSceneManager.sceneCount`, `GetSceneAt`). If one is dirty, stop and ask the human to save or discard it.
+   - `run_tests` with `mode="EditMode"`, `assembly_names=[...]`, `include_failed_tests=true`. PlayMode: `mode="PlayMode"`, `init_timeout=120000`. If a run is rejected as already running, call `run_tests` with `clear_stuck=true` once and retry once.
+5. **Wait for results.** `get_test_job` with `wait_timeout=30` until `status` is `succeeded` or `failed`. After about 5 minutes, report a timeout as FAIL.
+6. **Collect failures.** On `failed`, read `progress.failures_so_far[]`: `full_name`, and `message` with expected vs actual.
+7. **Console again.** Read errors once more; errors from the run are FAIL.
+   After a PlayMode run, check `git status <project>/ProjectSettings`: the runner can leave `m_EnterPlayModeOptions` changed in `EditorSettings.asset`. Set `EditorSettings.enterPlayModeOptions` back to the committed value through `execute_code`, save with `AssetDatabase.SaveAssets()`, and check `git status` again for other assets that call wrote.
+8. **Compose the PASS line** with the script; never type it yourself:
    ```
-   uv run --no-project python "${CLAUDE_PLUGIN_ROOT}/scripts/unity/file_gates.py" finish --project "<project>" --editor "18/18 EditMode (Kit.Spike.Tests.EditMode)" --errors 0 --warnings 0 --analyzer-warnings 0
+   uv run --no-project python "${CLAUDE_PLUGIN_ROOT}/scripts/unity/file_gates.py" finish --project "<project>" --editor "3/3 EditMode (Kit.Canary.Tests.EditMode)" --errors 0 --warnings 0 --analyzer-warnings 0
    ```
-   For a card with `Tests: none` use `--compile-only` in place of `--editor ...`; the PASS line then says `compile-only (no tests run)`.
-   `--editor` is the real `passed/total`, mode and assemblies from the test job. `finish` prints the PASS line only if the file gates ran on exactly the files now in the tree (otherwise `FAIL stale`: edit happened after `run`, run it again), tests passed equal total and total is above 0, and errors are 0. Paste its output as the result line.
+   `--editor` takes the real `passed/total`, mode and assemblies from the test job; `Tests: none` uses `--compile-only` in its place (the line then says `compile-only (no tests run)`). `finish` prints PASS only when the file gates ran on exactly the files now in the tree (otherwise `FAIL stale`: an edit came after `run`, so run it again), passed equals total, total is above 0, and errors are 0.
 
 ## How to validate
-- `file_gates.py finish` printed a `PASS` line (file gates current, zero console errors, job `status` is `succeeded`, `completed == total`, total above 0).
-- If `total` is 0, that is FAIL (`finish` rejects it): the assembly name is wrong, the tests did not compile, or the project has no test assemblies at all (`git ls-files` shows no `.asmdef` under a `Tests` folder). In the last case install the canary with the kit's `init_project.py` (it writes `Assets/Kit/Canary/`, 3 EditMode tests) or add real tests; do not report PASS.
-- Known-good reference: `Kit.Canary.Tests.EditMode` = 3 tests, all pass; a broken assertion shows as `Expected: 6.0d +/- 9.99e-06d But was: 5.0d`.
-- The scripts have their own tests: `uv run --no-project --with pytest pytest "${CLAUDE_PLUGIN_ROOT}/scripts/unity/tests" -q`.
+- `file_gates.py finish` printed a `PASS` line.
+- A total of 0 is FAIL: a wrong assembly name, tests that did not compile, or no test assembly in the project (`git ls-files` shows no `.asmdef` under a `Tests` folder). For the last, install the canary with the kit's `init_project.py` (3 EditMode tests in `Assets/Kit/Canary/`) or add real tests.
+- Known-good reference: `Kit.Canary.Tests.EditMode`, 3 tests, all pass.
+- The scripts' own tests: `uv run --no-project --with pytest pytest "${CLAUDE_PLUGIN_ROOT}/scripts/unity/tests" -q`.
 
 ## What to return
-One line, then evidence:
-- `PASS 3/3 EditMode (Kit.Spike.Tests.EditMode), format ok (0 files), assets ok (55 assets, 55 .meta, 0 changed in git), scope ok (4 changed files in scope, tests may-not-change), code-rules ok (0 files, 0 new violations, 0 suppressed), analyzer warnings 0, 0 errors, 0 warnings` (printed by `file_gates.py finish`)
-- Same with `scope: no card` in place of the scope part when there is no card.
-- `FAIL format: Game/Assets/Kit/Spike/Runtime/SpikeMath.cs(9,32): error WHITESPACE: Fix whitespace formatting. ...`
-- `FAIL assets: staged without its .meta: Game/Assets/Kit/New.cs`
-- `FAIL scope: outside card scope: scripts/other.py`
-- `FAIL scope: needs approval (ProjectSettings/Packages): Game/ProjectSettings/ProjectSettings.asset`
-- `FAIL code-rules: Game/Assets/Kit/Spike/Runtime/SpikeMath.cs(12,9): KIT004 Debug.Log left in runtime code`
-- `FAIL analyzers: not loaded: warning CS8032: An instance of analyzer ... cannot be created ...`
-- `FAIL compile: SpikeMath.cs(9,35): error CS1002: ; expected`
-- `FAIL tests 2/3: Kit.Spike.Tests.SpikeMathTests.Lerp01_Midpoint_ReturnsAverage - Expected: 6.0d ... But was: 5.0d`
-
-Paste the real script output, console lines or the job's failure messages; do not paraphrase them.
+The line `finish` printed, or the FAIL line, then the evidence: script output, console lines or the job's failure messages, pasted as they are. For example:
+- `PASS 3/3 EditMode (Kit.Canary.Tests.EditMode), format ok (2 files), assets ok (55 assets, 55 .meta, 0 changed in git), scope ok (4 changed files in scope, tests may-not-change), code-rules ok (2 files, 0 new violations, 0 suppressed), analyzer warnings 0, 0 errors, 0 warnings`
+- `FAIL compile: CanaryMath.cs(9,35): error CS1002: ; expected`
 
 ## Approvals
-None. Do not edit tests to make them pass unless the task is to change the tests; if a test fails, report it.
+- A dirty scene before tests: the human saves or discards it.
+- Change tests only when the task is to change them; report a failing test as it is.
