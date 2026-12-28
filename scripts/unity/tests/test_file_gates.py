@@ -157,3 +157,34 @@ def test_finish_needs_editor_or_compile_only(task):
 
     with pytest.raises(file_gates.GateError, match="--compile-only"):
         gates(task, "finish", *ARGS, "--errors", "0", "--warnings", "0")
+
+
+def test_begin_closeout_drops_the_card_and_checks_the_whole_branch(task, capsys):
+    gates(task, "begin", *ARGS, "--card", CARD)
+    task.git("rm", "-q", CARD)
+    assert gates(task, "begin", *ARGS, "--closeout") == 0
+
+    code = gates(task, "run", *ARGS)
+
+    out = capsys.readouterr().out
+    assert code == 0, out
+    assert "BEGIN closeout: base main" in out
+    assert "scope: no card" in out and out.strip().endswith("base main")
+
+
+def test_closeout_compile_only_is_refused_while_a_feature_test_is_left(task, capsys):
+    task.asset("Kit/Tests/ATests.cs", "namespace Kit\n{\n    public class ATests\n    {\n    }\n}\n")
+    task.commit("feature test")
+    gates(task, "begin", *ARGS, "--closeout")
+    gates(task, "run", *ARGS)
+    capsys.readouterr()
+
+    code = gates(task, "finish", *ARGS, "--compile-only", "--errors", "0", "--warnings", "0")
+
+    assert code == 1
+    assert "FAIL tests: compile-only is not allowed" in capsys.readouterr().out
+
+
+def test_begin_needs_a_card_or_closeout(task):
+    with pytest.raises(SystemExit):
+        gates(task, "begin", *ARGS)

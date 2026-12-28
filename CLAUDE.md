@@ -10,7 +10,7 @@ End every session: add an entry to the HANDOFF session log, update "Current stat
 - No Unity project lives in this repo (D32). The old test project (Unity 6000.3.10f1, URP 17.3, with the `Kit.Spike` and `Kit.Perf` canaries) is in git history, last present at commit `1deeaff`; to use it, clone this repo into a separate folder and check that commit out there (`git clone . ../unity-test-snapshot`, then `git -C ../unity-test-snapshot checkout 1deeaff`).
 
 ## Feature pipeline (plan §4.6)
-- Roles are skills: `agentic-kit:architect`, `director`, `plan-reviewer`, `csharp-coder`, `shader-coder`, `code-reviewer`. When you act as a role, invoke its skill first and follow it.
+- Roles are skills: `agentic-kit:architect`, `director`, `plan-reviewer`, `csharp-coder`, `shader-coder`, `code-reviewer`, `closeout`. When you act as a role, invoke its skill first and follow it.
 - Style guides: `skills/style/` (`csharp-architecture`, `csharp-performance`, `shader`, `minimal-code`). Load only the ones your role skill names. A project may keep its own version of a guide in its `skills/style/`; the role skills read that one first.
 - Formats: `templates/` (`feature.md`, `implementation-plan.md`, `task-card.md`). Briefs live in `docs/features/<name>/`, cards in `docs/tasks/`.
 - Repeated mistakes go to `logs/friction-log.md`.
@@ -20,7 +20,7 @@ End every session: add an entry to the HANDOFF session log, update "Current stat
 - A command that may exceed 60 s runs with `run_in_background` and a `timeout` from the start.
 
 ## Git
-- Branching (D30): one branch per **feature** (`feature/<name>`) with **one commit per task card**; a standalone task (a gate fix, a spike) gets its own `task/<NNN>-<name>`. Run `file_gates.py begin` at the start of every card, after the previous card's commit. Commit with clear messages. Never push or merge. Branches live in this one checkout; start agent sessions without a worktree (D33).
+- Branching (D30): one branch per **feature** (`feature/<name>`) with **one commit per task card**; a standalone task (a gate fix, a spike) gets its own `task/<NNN>-<name>`. Run `file_gates.py begin` at the start of every card, after the previous card's commit. Commit with clear messages. Never push; merge into `main` only after the human's yes for that branch (D36). Branches live in this one checkout; start agent sessions without a worktree (D33).
 - Once per clone: `python scripts/core/setup_git.py` (Git LFS hooks and the UnityYAMLMerge driver named in `.gitattributes`).
 
 ## Reporting
