@@ -21,6 +21,12 @@ Read this first; read `docs/IMPLEMENTATION_PLAN.md` when a change touches a deci
 
 ## Session log
 
+### 2026-12-28 (rules trim landed, from a Sacrifice session)
+- Merged `chore/branches-not-worktrees` (D33-D35) into `main`. Until now sessions loaded the installed copy `C:\tools\agentic-kit` at `96f6047`, so the role skills did not point to a project's own style guide.
+- Added 12 friction entries (TF-1 to IS-2) that existed only as uncommitted edits in that copy. IS-2 is due: `scope_check` should ignore the card file recorded by `file_gates.py begin`.
+- The installed copy is a second clone: after a change here, update it with `git pull --ff-only`, or sessions keep the old skills.
+- Script tests: 262 passed. The trimmed Unity skills are still not exercised in Unity.
+
 ### 2026-12-12 (rules trim, from a Sacrifice session) — branch `chore/branches-not-worktrees`
 - Branches, not worktrees (D33): kit rules, project template. Role skills read a project's own `skills/style/` guide first (D34). `Kit.Perf` restored from `1deeaff` into `templates/unity-perf/`, installed with `init_project.py --perf` (D35).
 - Trimmed: this file's rules (Unity, gate and profiler sections live only in `templates/project/CLAUDE.md`; the plan is read on demand); `unity-check` (gate fix notes in `gates.md`), `unity-wait-ready` (fallback in `fallback.md`), `unity-perf-harness` (one-marker recipe in `profiler-frames.md`); source tags removed. Lessons from Sacrifice moved in: dirty scenes before tests, Play Mode settings restore, `SaveAssetIfDirty`, render-loop crash, unfocused GPU time.
