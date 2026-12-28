@@ -21,6 +21,11 @@ Read this first; read `docs/IMPLEMENTATION_PLAN.md` when a change touches a deci
 
 ## Session log
 
+### 2026-12-28 (closeout) — task 022
+- New role skill `closeout` (D36), script `closeout_check.py`, and `file_gates.py begin --closeout` (no card, whole branch against `main`).
+- Tried read-only in the Sacrifice repo on `creature-tactics`, already on `main` (`--from ac023119^1 --to ac023119 --list`): it found the test assembly and one test, a recorder, a perf scene, 23 docs, a stale README link and 5 asset files no card allowed. The skill itself has not closed out a feature yet.
+- Script tests: 298 passed (28 new).
+
 ### 2026-12-28 (settings restore, card in scope) — task 021
 - `unity-check` step 7 no longer calls `AssetDatabase.SaveAssets()`: after a PlayMode run it resets `enterPlayModeOptions` in the Editor and restores `EditorSettings.asset` with git. Checked in the Sacrifice Editor (6000.3.10f1): `SaveAssetIfDirty` leaves a `ProjectSettings/` file unwritten and dirty; the new steps leave no git change and save no other asset. Rehearsed on a simulated leftover, not after a real PlayMode run.
 - `scope_check` accepts changes to the task's own card without an `allow` line, unless its scope block changed (DC-7, IS-2). A card that lists itself under `allow` is treated as before.

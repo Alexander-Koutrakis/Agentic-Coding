@@ -9,7 +9,7 @@ Start every session: read `docs/HANDOFF.md`. End every session: add an entry to 
 - Briefs in `docs/features/<name>/`, task cards in `docs/tasks/`, repeated mistakes in `logs/friction-log.md`.
 
 ## Feature pipeline
-- Roles are skills: `agentic-kit:architect`, `director`, `plan-reviewer`, `csharp-coder`, `shader-coder`, `code-reviewer`. When you act as a role, invoke its skill first and follow it.
+- Roles are skills: `agentic-kit:architect`, `director`, `plan-reviewer`, `csharp-coder`, `shader-coder`, `code-reviewer`, `closeout`. When you act as a role, invoke its skill first and follow it.
 - Tiers: small (coder + gate), medium (short brief, plan, 1-2 plan reviewers), large (full pipeline). The architect proposes, the human confirms.
 - Style guides: a file in this repo's `skills/style/` replaces the kit's guide of the same name; the role skills read it first.
 
@@ -38,7 +38,7 @@ Start every session: read `docs/HANDOFF.md`. End every session: add an entry to 
 - For the cost of a rendering feature, follow `agentic-kit:unity-perf-harness`. Agree sweep points and budget with the human first. Run it through `run_tests`, never `manage_editor play`.
 
 ## Git
-- One branch per feature (`feature/<name>`), one commit per task card. A standalone task gets `task/<NNN>-<name>`. Run `file_gates.py begin` (see `agentic-kit:unity-check`) at the start of every card. Never push or merge.
+- One branch per feature (`feature/<name>`), one commit per task card. A standalone task gets `task/<NNN>-<name>`. Run `file_gates.py begin` (see `agentic-kit:unity-check`) at the start of every card. Never push. A feature reaches `main` through `agentic-kit:closeout`, which merges after the human's yes.
 - Branches live in this checkout, the one the Editor has open: start agent sessions without a worktree (a worktree has no `Library/`, so Unity cannot open it). One session writes at a time.
 - Once per clone: run the kit's `setup_git.py` (Git LFS hooks and the UnityYAMLMerge driver named in `.gitattributes`).
 

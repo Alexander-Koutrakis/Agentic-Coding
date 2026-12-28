@@ -1,6 +1,7 @@
 """Run the Unity file gates as one command and compose the final PASS line.
 
     file_gates.py begin  --project P --card C    record the task's base (HEAD now) and card
+    file_gates.py begin  --project P --closeout  no card, base main: the gates check the whole branch
     file_gates.py run    --project P [--card C]  format, assets, scope, code-rules; stops at the first failure
     file_gates.py finish --project P --editor "18/18 EditMode (Asm)" --errors 0 --warnings 0
                                                  PASS line = file gates (verified current) + Editor results
@@ -32,7 +33,7 @@ import format_check
 import scope_check
 from unity_assemblies import Assemblies
 from changed_files import changed_files, git, merge_base, repo_root
-from gate_common import GateError, exit_with, read_task_base, resolve_base, resolve_project, write_task_base
+from gate_common import DEFAULT_BASE, GateError, exit_with, read_task_base, resolve_base, resolve_project, write_task_base
 
 GATE = "file-gates"
 STATE = ".agent/logs/file-gates.json"
@@ -67,6 +68,11 @@ def pick_card(repo: Path, card: str | None) -> str | None:
 
 
 def cmd_begin(args, repo: Path, project: str) -> int:
+    if args.closeout:
+        rev = merge_base(repo, DEFAULT_BASE)
+        write_task_base(repo, "", rev)  # an empty card reads as "no record": base main, scope not checked
+        print(f"BEGIN closeout: base {DEFAULT_BASE} ({rev[:7]}), no card; the gates check the whole branch")
+        return 0
     if not (repo / args.card).is_file():
         raise GateError(f"task card not found: {args.card}")
     rev = git(repo, "rev-parse", "HEAD").strip()
@@ -153,7 +159,10 @@ def main(argv: list[str] | None = None) -> int:
         s.add_argument("--repo", default=".", help="path inside the git repo (default: current folder)")
         s.add_argument("--project", required=True, help="Unity project folder, relative to the repo root")
         if name != "finish":
-            s.add_argument("--card", required=name == "begin", help="task card, relative to the repo root")
+            what = s.add_mutually_exclusive_group(required=True) if name == "begin" else s
+            what.add_argument("--card", help="task card, relative to the repo root")
+        if name == "begin":
+            what.add_argument("--closeout", action="store_true", help="feature closeout: whole branch against main, no card")
         if name == "run":
             s.add_argument("--base", default=None, help="override the recorded base (default: recorded, else main)")
         if name == "finish":

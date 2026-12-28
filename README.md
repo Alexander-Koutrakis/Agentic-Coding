@@ -33,14 +33,14 @@ It ships as a Claude Code plugin named `agentic-kit`, plus a script that writes 
 | Path | What |
 |---|---|
 | `skills/unity/` | `unity-wait-ready` (really wait for compile), `unity-check` (the gate), `unity-perf-harness` (cost of a rendering feature) |
-| `skills/roles/` | architect, director, plan-reviewer, csharp-coder, shader-coder, code-reviewer |
+| `skills/roles/` | architect, director, plan-reviewer, csharp-coder, shader-coder, code-reviewer, closeout |
 | `skills/style/` | one-page style guides the roles load (C# architecture, C# performance, shader, minimal code) |
 | `scripts/unity/` | file gates (`file_gates.py` runs them), perf analysis |
 | `scripts/core/` | `init_project.py`, `setup_git.py`, `unity_merge.py`, `docs_check.py` (checks briefs, plans and task cards) |
 | `templates/` | brief, implementation plan and task card formats; `templates/project/` is what `init_project.py` writes; `templates/unity-canary/` and `templates/unity-perf/` (with `--perf`) are the Unity assemblies it installs |
 
 ## How agents work with it
-- One branch per feature (`feature/<name>`), one commit per task card. Agents never push or merge.
+- One branch per feature (`feature/<name>`), one commit per task card. `closeout` removes a feature's tests, perf code and docs and merges it into `main` after the human's yes. Agents never push.
 - The Editor is driven only through UnityMCP; scenes, prefabs, assets and `.meta` files are changed through the Editor, never as text.
 - "Done" means the `unity-check` PASS line with real evidence.
 
