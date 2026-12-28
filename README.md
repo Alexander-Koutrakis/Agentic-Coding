@@ -34,6 +34,7 @@ It ships as a Claude Code plugin named `agentic-kit`, plus a script that writes 
 |---|---|
 | `skills/unity/` | `unity-wait-ready` (really wait for compile), `unity-check` (the gate), `unity-perf-harness` (cost of a rendering feature) |
 | `skills/roles/` | architect, director, plan-reviewer, csharp-coder, shader-coder, code-reviewer, closeout |
+| `agents/` | `scout`: answers a question about the codebase on a cheaper model and reports facts with file:line |
 | `skills/style/` | one-page style guides the roles load (C# architecture, C# performance, shader, minimal code) |
 | `scripts/unity/` | file gates (`file_gates.py` runs them), perf analysis |
 | `scripts/core/` | `init_project.py`, `setup_git.py`, `unity_merge.py`, `docs_check.py` (checks briefs, plans and task cards) |

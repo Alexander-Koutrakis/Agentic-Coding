@@ -11,6 +11,7 @@ End every session: add an entry to the HANDOFF session log, update "Current stat
 
 ## Feature pipeline (plan §4.6)
 - Roles are skills: `agentic-kit:architect`, `director`, `plan-reviewer`, `csharp-coder`, `shader-coder`, `code-reviewer`, `closeout`. When you act as a role, invoke its skill first and follow it.
+- Agents: `agents/scout.md` answers broad lookup questions on a cheaper model (D38).
 - Style guides: `skills/style/` (`csharp-architecture`, `csharp-performance`, `shader`, `minimal-code`). Load only the ones your role skill names. A project may keep its own version of a guide in its `skills/style/`; the role skills read that one first.
 - Formats: `templates/` (`feature.md`, `implementation-plan.md`, `task-card.md`). Briefs live in `docs/features/<name>/`, cards in `docs/tasks/`.
 - Repeated mistakes go to `logs/friction-log.md`.

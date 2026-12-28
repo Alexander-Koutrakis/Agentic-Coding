@@ -21,6 +21,12 @@ Read this first; read `docs/IMPLEMENTATION_PLAN.md` when a change touches a deci
 
 ## Session log
 
+### 2026-12-28 (data layout, scout) — task 023
+- Plans with C# hot-path tasks list their hot loops and data layout, and their cards carry `Layout:` (D37); `docs_check.py` requires both, so an older hot-path plan or card fails until it is filled in.
+- New agent `agents/scout.md` for broad lookups on Haiku (D38); the director and architect send questions to it.
+- Model choice, two real questions in Sacrifice checked against the code: Haiku and Sonnet both found every reader of the difficulty value (71k and 100k tokens, about 22 s each); Haiku left look-alikes open until the scout's instructions asked for them (86k tokens). It also got the ways a soul enters and leaves the game right (90k, 61 s). Reports ran past the 400 words asked for.
+- Script tests: 309 passed (11 new). Not yet used in a real plan.
+
 ### 2026-12-28 (closeout) — task 022
 - New role skill `closeout` (D36), script `closeout_check.py`, and `file_gates.py begin --closeout` (no card, whole branch against `main`).
 - Tried read-only in the Sacrifice repo on `creature-tactics`, already on `main` (`--from ac023119^1 --to ac023119 --list`): it found the test assembly and one test, a recorder, a perf scene, 23 docs, a stale README link and 5 asset files no card allowed. The skill itself has not closed out a feature yet.

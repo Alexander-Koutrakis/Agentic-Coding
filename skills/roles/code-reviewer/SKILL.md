@@ -17,7 +17,7 @@ All task cards of a feature show a `unity-check` PASS line. The gate proves the 
 1. Compare the diff with the plan: is everything asked built, is anything built that was not asked?
 2. Run each guide's reviewer checklist over the changed code.
 3. List every `kit-allow` and check the reason is real.
-4. For hot-path: check the budget numbers exist and are within the limit.
+4. For hot-path: check the budget numbers exist and are within the limit, and the data is laid out as the card's `Layout:` line says.
 5. Look for what the gate cannot see: wrong behavior against the brief's acceptance, missing tests for risky logic, leaks (no matching release), logic in a `MonoBehaviour`.
 6. Verdict: `APPROVE` or `CHANGES`.
 

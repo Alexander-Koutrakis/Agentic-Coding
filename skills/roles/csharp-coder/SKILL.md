@@ -19,7 +19,7 @@ A task card with `Coder: csharp` and an approved plan. One card per run.
 
 ## Steps
 1. Create or switch to the branch named in the card (a feature branch holds several cards: one commit per card, never amend an earlier card's commit). Before your first edit run `file_gates.py begin` with the card (see `unity-check` step 0); it fixes the base every gate compares against.
-2. Apply `minimal-code.md`, then write the code in the structure the style guide requires.
+2. Apply `minimal-code.md`, then write the code in the structure the style guide requires. On a `hot-path` card lay the data out as its `Layout:` line says; if your measurements speak against it, report them before you change it. A `normal` card whose code runs each frame or over many items has the wrong profile: read `csharp-performance.md` and say so in the report.
 3. After every change run `unity-wait-ready`, then the console check. If you cannot read the `mcpforunity://editor/state` resource, use its "Fallback" section; never replace it with a fixed delay.
 4. Write or update the tests the card asks for. Do not weaken existing tests.
 5. Run the file gates (`unity-check` step 0) right after your last edit, before the Unity refresh. Then run `unity-check` with the card. On FAIL fix the cause and run it again. After 3 failed attempts stop and report BLOCKED with the evidence.

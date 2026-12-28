@@ -12,7 +12,7 @@ A plan is `draft`. Run one reviewer per lens: medium tier 1-2 lenses, large tier
 - The plan and its brief. Read nothing else unless a finding needs one file of evidence.
 - The lens decides the style guide to load (from the project's `skills/style/` when it has that file, else from `${CLAUDE_PLUGIN_ROOT}/skills/style/`):
   - `architecture-style`: `csharp-architecture.md` (and `shader.md` if the plan has shader tasks), checklist at the end of the guide.
-  - `performance`: `csharp-performance.md`, plus whether the budget and harness are realistic and every hot-path task is justified.
+  - `performance`: `csharp-performance.md`, plus: are the budget and harness realistic, is every hot-path task justified, does a `normal` task hide a loop that runs each frame or over many items, and does each hot loop's layout fit the fields it touches?
   - `scope`: `minimal-code.md`. Does every task need to exist, is something rebuilt that the codebase or Unity already has?
 - Read-only. Do not edit the plan.
 

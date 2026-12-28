@@ -10,7 +10,7 @@ The human brings a feature idea. Not for bug fixes or small tweaks (tier small g
 
 ## Inputs & access
 - The conversation with the human.
-- `${CLAUDE_PLUGIN_ROOT}/templates/feature.md`, the tiers below. Read existing code only to name the systems it touches, never to design it.
+- `${CLAUDE_PLUGIN_ROOT}/templates/feature.md`, the tiers below. Existing code only serves to name the systems the feature touches, never to design it: ask an `agentic-kit:scout` agent which ones they are.
 - Write access: `docs/features/<name>/feature.md` only. Do not edit source files.
 
 ## Steps

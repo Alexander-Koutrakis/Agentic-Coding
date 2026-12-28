@@ -60,6 +60,10 @@ Ripples live in a height texture updated per frame.
 - Budget: 0.4 ms GPU at 1080p
 - Harness: fixed scene, ON vs OFF
 
+| Loop | Items × how often | Fields it reads and writes | Data layout | Why |
+|---|---|---|---|---|
+| decay | 4096 ripples, each frame | height, speed | one array per field | two of nine fields |
+
 ## Risks
 - none
 
@@ -75,6 +79,7 @@ CARD = """# Task 004 — Ripple system
 
 Branch: `task/004-ripple` · Project: `Game/` · Plan: `docs/features/water/implementation-plan.md` (T1)
 Coder: csharp · Profile: hot-path
+Layout: decay: one array per field
 Status: todo
 
 ## Goal
@@ -198,6 +203,10 @@ def test_feature_failures(repo, old, new, expect):
     ("`shader`", "`shader`, `water-magic`", "no file skills/style/water-magic.md"),
     ("- Budget: 0.4 ms GPU at 1080p\n", "- Budget:\n", "needs 'Budget:'"),
     ("- Harness: fixed scene, ON vs OFF\n", "", "needs 'Harness:'"),
+    ("| decay | 4096 ripples, each frame | height, speed | one array per field | two of nine fields |\n", "", "table has no rows"),
+    ("| height, speed | one array per field |", "| height, speed | |", "hot loop 'decay' has no 'data layout'"),
+    ("| 4096 ripples, each frame |", "| |", "hot loop 'decay' has no 'items'"),
+    ("| Data layout |", "| Notes |", "needs the hot loops table"),
     ("| pass |", "| veto |", "vetoed"),
     ("| pass |", "| |", "has verdict ''"),
     ("Human approval: Alexandros, 2026-10-11", "Human approval: Alexandros", "needs 'Human approval"),
@@ -208,6 +217,30 @@ def test_plan_failures(repo, old, new, expect):
     code, out = run(repo, PLAN_PATH)
     assert code == 1
     assert expect in out
+
+
+HOT_LOOPS = PLAN[PLAN.index("| Loop |"):PLAN.index("## Risks")]
+
+
+def test_hot_loops_table_is_found_after_another_table(repo):
+    edit(repo, PLAN_PATH, "| Loop |", "| Run | ms |\n|---|---|\n| ON | 0.3 |\n\n| Loop |")
+    code, out = run(repo, PLAN_PATH)
+    assert code == 0, out
+
+
+@pytest.mark.parametrize("text, code", [("- Hot loops: none: one call per cast\n", 0), ("- Hot loops: none\n", 1)])
+def test_plan_may_say_why_it_has_no_hot_loop(repo, text, code):
+    edit(repo, PLAN_PATH, HOT_LOOPS, text + "\n")
+    assert run(repo, PLAN_PATH)[0] == code
+
+
+def test_a_hot_path_shader_needs_no_hot_loops_or_layout(repo):
+    edit(repo, PLAN_PATH, HOT_LOOPS, "")
+    edit(repo, PLAN_PATH, "| csharp | hot-path |", "| shader | hot-path |")
+    edit(repo, CARD_PATH, "Coder: csharp", "Coder: shader")
+    edit(repo, CARD_PATH, "Layout: decay: one array per field\n", "")
+    code, out = run(repo, PLAN_PATH, CARD_PATH)
+    assert code == 0, out
 
 
 def test_plan_approach_longer_than_five_lines_fails(repo):
@@ -233,6 +266,9 @@ def test_plan_with_no_new_types_may_say_none(repo):
     ("Coder: csharp", "Coder: shader", "plan says 'csharp'"),
     ("Profile: hot-path", "Profile: normal", "plan says 'hot-path'"),
     ("(T1)", "(T7)", "task T7 is not in the plan"),
+    ("Layout: decay: one array per field\n", "", "header needs 'Layout:'"),
+    ("Layout: decay: one array per field", "Layout:", "header needs 'Layout:'"),
+    ("Layout: decay: one array per field", "Layout: <each hot loop | none: why>", "still holds the template text"),
     ("`docs/features/water/implementation-plan.md` (T1)", "`docs/features/x/y.md` (T1)", "does not exist"),
     ("# Task 004", "# Task 4", "3-digit number"),
     ("Coder: csharp · ", "", "header has no 'Coder:'"),
