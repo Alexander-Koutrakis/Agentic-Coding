@@ -37,7 +37,7 @@ At the end of every Unity change, before you report done, commit or hand off. A 
 5. **Wait for results.** `get_test_job` with `wait_timeout=30` until `status` is `succeeded` or `failed`. After about 5 minutes, report a timeout as FAIL.
 6. **Collect failures.** On `failed`, read `progress.failures_so_far[]`: `full_name`, and `message` with expected vs actual.
 7. **Console again.** Read errors once more; errors from the run are FAIL.
-   After a PlayMode run, check `git status <project>/ProjectSettings`: the runner can leave `m_EnterPlayModeOptions` changed in `EditorSettings.asset`. Set `EditorSettings.enterPlayModeOptions` back to the committed value through `execute_code`, save with `AssetDatabase.SaveAssets()`, and check `git status` again for other assets that call wrote.
+   After a PlayMode run, check `git status <project>/ProjectSettings`: the runner can leave `m_EnterPlayModeOptions` changed in `EditorSettings.asset`. When `git diff` on that file shows only that line, set `EditorSettings.enterPlayModeOptions` back to the committed value through `execute_code`, then run `git restore` on that one file; with other changes in the diff, ask the human. Restore through git because `SaveAssetIfDirty` does nothing for `ProjectSettings/` files, and `SaveAssets` writes every unsaved asset in the Editor.
 8. **Compose the PASS line** with the script; never type it yourself:
    ```
    uv run --no-project python "${CLAUDE_PLUGIN_ROOT}/scripts/unity/file_gates.py" finish --project "<project>" --editor "3/3 EditMode (Kit.Canary.Tests.EditMode)" --errors 0 --warnings 0 --analyzer-warnings 0

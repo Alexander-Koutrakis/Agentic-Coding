@@ -49,6 +49,55 @@ def test_file_outside_scope_fails(repo):
     assert (code, out.splitlines()[0]) == (1, "FAIL scope: outside card scope: scripts/other.py")
 
 
+def test_card_status_change_needs_no_scope_line(repo):
+    card(repo, [f"{PROJECT}/Assets/Kit/**"])
+    repo.commit("card")
+    base = repo.git("rev-parse", "HEAD").strip()
+    path = repo.root / "docs/card.md"
+    path.write_text(path.read_text(encoding="utf-8") + "\nStatus: gate PASS\n", encoding="utf-8")
+
+    code, out = run_gate(scope_check, repo, "--card", "docs/card.md", "--base", base)
+
+    assert code == 0, out
+    assert "1 changed files in scope" in out
+
+
+@pytest.mark.parametrize("spelling", ["./docs/card.md", "docs/../docs/card.md", "ABSOLUTE"])
+def test_new_card_needs_no_scope_line_in_any_spelling(repo, spelling):
+    card(repo, [f"{PROJECT}/Assets/Kit/**"])
+    if spelling == "ABSOLUTE":
+        spelling = str(repo.root / "docs/card.md")
+
+    code, out = run_gate(scope_check, repo, "--card", spelling)
+
+    assert code == 0, out
+
+
+@pytest.mark.parametrize("allow, tests", [
+    ([f"{PROJECT}/Assets/Kit/**", "scripts/**"], "may-not-change"),
+    ([f"{PROJECT}/Assets/Kit/**"], "may-change"),
+])
+def test_card_that_changes_its_own_scope_fails(repo, allow, tests):
+    card(repo, [f"{PROJECT}/Assets/Kit/**"])
+    repo.commit("card")
+    base = repo.git("rev-parse", "HEAD").strip()
+    card(repo, allow, tests=tests)
+
+    code, out = run_gate(scope_check, repo, "--card", "docs/card.md", "--base", base)
+
+    assert (code, out.splitlines()[0]) == (
+        1, "FAIL scope: card's scope block changed, needs approval: docs/card.md")
+
+
+def test_another_card_still_needs_a_scope_line(repo):
+    card(repo, [f"{PROJECT}/Assets/Kit/**"])
+    repo.write("docs/other-card.md", "x\n")
+
+    code, out = gate(repo)
+
+    assert (code, out.splitlines()[0]) == (1, "FAIL scope: outside card scope: docs/other-card.md")
+
+
 def test_single_star_does_not_cross_folders(repo):
     card(repo, ["docs/card.md", "docs/*"])
     repo.write("docs/sub/deep.md", "x\n")
@@ -188,6 +237,15 @@ def test_missing_card_is_an_environment_error(repo):
 
     assert code == 2
     assert out.startswith("ERROR scope: task card not found")
+
+
+def test_card_outside_the_repo_is_an_environment_error(repo, tmp_path):
+    (tmp_path / "card.md").write_text("```scope\nallow:\n  - docs/**\ntests: may-change\n```\n", encoding="utf-8")
+
+    code, out = run_gate(scope_check, repo, "--card", str(tmp_path / "card.md"))
+
+    assert code == 2
+    assert out.startswith("ERROR scope: task card is outside the repo")
 
 
 def test_globs_with_spaces(repo):

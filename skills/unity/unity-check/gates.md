@@ -9,7 +9,7 @@ Changed `.cs` files under `Assets/`, checked against the project's `.editorconfi
 `.meta` pairs, orphans and GUIDs on disk, and every `.meta` staged or committed together with its asset. Unity writes `.meta` files on refresh: fix a missing or broken one by refreshing in the Editor, or ask the human.
 
 ## scope
-Changed files against the card's `scope` block. `ProjectSettings/` and `Packages/` need the human's approval, and tests may not be deleted or weakened. When the work needs more scope, ask the human; the card's scope stays as written.
+Changed files against the card's `scope` block. `ProjectSettings/` and `Packages/` need the human's approval, and tests may not be deleted or weakened. The task's own card needs no `allow` line: its status and results may change, its `scope` block may not. When the work needs more scope, ask the human; after a yes, commit the card's new scope and run `file_gates.py begin` again.
 
 ## code-rules
 New violations only, in changed non-test `.cs` files:
