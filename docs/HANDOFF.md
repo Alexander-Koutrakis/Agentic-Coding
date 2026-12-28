@@ -29,7 +29,7 @@ Read this first; read `docs/IMPLEMENTATION_PLAN.md` when a change touches a deci
 ### 2026-12-28 (rules trim landed, from a Sacrifice session)
 - Merged `chore/branches-not-worktrees` (D33-D35) into `main`. Until now sessions loaded the installed copy `C:\tools\agentic-kit` at `96f6047`, so the role skills did not point to a project's own style guide.
 - Added 12 friction entries (TF-1 to IS-2) that existed only as uncommitted edits in that copy.
-- The installed copy is a second clone: after a change here, update it with `git pull --ff-only`, or sessions keep the old skills.
+- Later the same day the human dropped the installed copy: `CLAUDE_CODE_PLUGIN_DIRS` now points at this working copy (`D:\Agentic Coding\Agentic Coding`), so the checked-out branch is what sessions load. Go back to `main` after work on a task branch. The path has spaces: quote `${CLAUDE_PLUGIN_ROOT}` in every command.
 - Script tests: 262 passed. The trimmed Unity skills are still not exercised in Unity.
 
 ### 2026-12-12 (rules trim, from a Sacrifice session) — branch `chore/branches-not-worktrees`
