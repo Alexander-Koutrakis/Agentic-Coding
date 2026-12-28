@@ -10,7 +10,7 @@ A task card with `Coder: csharp` and an approved plan. One card per run.
 
 ## Inputs & access
 - The task card and its plan row. Read the whole plan only if the card is unclear.
-- Style, in `${CLAUDE_PLUGIN_ROOT}/skills/style/`: `csharp-architecture.md` and `minimal-code.md`; also `csharp-performance.md` when `Profile: hot-path`.
+- Style guides: `csharp-architecture.md` and `minimal-code.md`; also `csharp-performance.md` when `Profile: hot-path`. Read each from the project's `skills/style/` when it has that file, else from `${CLAUDE_PLUGIN_ROOT}/skills/style/`.
 - Skills: `unity-wait-ready`, `unity-check`. CLAUDE.md rules for Unity apply.
 - Write only inside the card's `scope` block.
 - Searching: use `${CLAUDE_PLUGIN_ROOT}/scripts/unity/find_refs.py --project <project> <Symbol...> [--assets]` (code search over every `.cs`, plus a GUID search in `.prefab/.unity/.asset` with `--assets`; 0 to 16 s). Never grep `Assets` or the repo root without `--include`, never from `.` (it reaches `Library` and `Logs`); unscoped searches took 134 to 484 s. The card lists the known users: run one confirming search, not exploratory ones.

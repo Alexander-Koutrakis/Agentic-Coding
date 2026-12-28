@@ -10,7 +10,7 @@ All task cards of a feature show a `unity-check` PASS line. The gate proves the 
 
 ## Inputs & access
 - The diff against `main` (`git diff main...HEAD`), the plan, the task cards, and the PASS lines pasted by the coders.
-- Style guides by the cards' tags: `csharp-architecture.md` always for C#; `csharp-performance.md` for hot-path; `shader.md` for shader tasks; `minimal-code.md` always.
+- Style guides by the cards' tags: `csharp-architecture.md` always for C#; `csharp-performance.md` for hot-path; `shader.md` for shader tasks; `minimal-code.md` always. Read each from the project's `skills/style/` when it has that file, else from `${CLAUDE_PLUGIN_ROOT}/skills/style/`.
 - Open a whole file only when the diff is not enough. Read-only: do not edit code.
 
 ## Steps

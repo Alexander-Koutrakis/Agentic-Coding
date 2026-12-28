@@ -11,6 +11,7 @@ Start every session: read `docs/HANDOFF.md`. End every session: add an entry to 
 ## Feature pipeline
 - Roles are skills: `agentic-kit:architect`, `director`, `plan-reviewer`, `csharp-coder`, `shader-coder`, `code-reviewer`. When you act as a role, invoke its skill first and follow it.
 - Tiers: small (coder + gate), medium (short brief, plan, 1-2 plan reviewers), large (full pipeline). The architect proposes, the human confirms.
+- Style guides: a file in this repo's `skills/style/` replaces the kit's guide of the same name; the role skills read it first.
 
 ## The gate (Unity)
 - IMPORTANT: after any change to scripts or assets, follow `agentic-kit:unity-wait-ready`. Never trust the return value of `refresh_unity`; it returns while still compiling.
@@ -25,6 +26,11 @@ Start every session: read `docs/HANDOFF.md`. End every session: add an entry to 
 - Run tests through UnityMCP (`run_tests` then `get_test_job` with `wait_timeout`). Batch mode cannot open the project while the Editor has it open.
 - Never connect to the bridge port (6400) or script the bridge directly: a second client closes Claude Code's MCP link.
 - Never touch `Library/`, `Temp/`, `Logs/`, `UserSettings/`.
+- Save only the assets you changed (`AssetDatabase.SaveAssetIfDirty`): `SaveAssets` also writes the human's unsaved edits. Compare `git status` before and after Editor-side writes, and report files you did not mean to change.
+
+## Search and long commands
+- IMPORTANT: never grep `Assets` or the repo root without `--include`, and never from `.` (it reaches `Library` and `Logs`). Use the kit's `scripts/unity/find_refs.py` (0 to 16 s); unscoped searches took 2 to 8 minutes.
+- A command that may exceed 60 s runs with `run_in_background` and a `timeout` from the start.
 
 ## Profiler rules
 - `get_counters`: always pass explicit counter names, never a whole category.
@@ -33,6 +39,7 @@ Start every session: read `docs/HANDOFF.md`. End every session: add an entry to 
 
 ## Git
 - One branch per feature (`feature/<name>`), one commit per task card. A standalone task gets `task/<NNN>-<name>`. Run `file_gates.py begin` (see `agentic-kit:unity-check`) at the start of every card. Never push or merge.
+- Branches live in this checkout, the one the Editor has open: start agent sessions without a worktree (a worktree has no `Library/`, so Unity cannot open it). One session writes at a time.
 - Once per clone: run the kit's `setup_git.py` (Git LFS hooks and the UnityYAMLMerge driver named in `.gitattributes`).
 
 ## Reporting
