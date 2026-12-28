@@ -5,7 +5,7 @@
 
 Kind is guessed from the file name (feature.md, implementation-plan.md, task-card.md, docs/tasks/*.md).
 Checks structure and consistency only, never quality: headers, required sections, table columns, allowed
-values, links between brief, plan and cards, and that a hot-path task has a budget. Template files are
+values, links between brief, plan and cards, and that a hot-path task has a budget and, in C#, a data layout. Template files are
 checked with --allow-placeholders (structure only, `<...>` placeholders and unchosen values allowed).
 
 Exit codes as the Unity gates: 0 PASS, 1 FAIL, 2 usage or environment error.
@@ -73,6 +73,20 @@ def table(lines: list[str]) -> tuple[list[str], list[list[str]]]:
     if not cells:
         return [], []
     return [c.lower() for c in cells[0]], cells[1:]
+
+
+def table_with(lines: list[str], *columns: str) -> tuple[list[str], list[list[str]]]:
+    """The first table in `lines` whose header has all the columns; a section may hold several tables."""
+    blocks: list[list[str]] = [[]]
+    for ln in lines:
+        if ln.strip().startswith("|"):
+            blocks[-1].append(ln)
+        elif blocks[-1]:
+            blocks.append([])
+    for header, rows in map(table, blocks):
+        if all(col(header, c) is not None for c in columns):
+            return header, rows
+    return [], []
 
 
 def col(header: list[str], prefix: str) -> int | None:
@@ -195,8 +209,25 @@ def check_plan(d: Doc, repo: Path, tpl: bool) -> list[str]:
         for key in ("Budget", "Harness"):
             if not any(re.match(rf"\s*(?:- )?{key}:[ \t]*\S", ln) for ln in perf):
                 p.append(f"a task is hot-path, so Performance needs '{key}:' filled in")
+    if any(cell(r, pr) == "hot-path" and cell(r, cd) == "csharp" for r in rows):
+        p += hot_loops(d.section("Performance") or [])
     p += review_checks(d, st)
     return p
+
+
+def hot_loops(perf: list[str]) -> list[str]:
+    """A C# hot-path plan names each hot loop and its data layout, or says 'Hot loops: none: <why>'."""
+    if any(re.match(r"\s*(?:- )?Hot loops: none: \S", ln) for ln in perf):
+        return []
+    h, rows = table_with(perf, "loop", "items", "fields", "data layout")
+    if not h:
+        return ["a C# task is hot-path, so Performance needs the hot loops table "
+                "(Loop, Items, Fields, Data layout, Why) or 'Hot loops: none: <why>'"]
+    rows = [r for r in rows if any(r)]
+    if not rows:
+        return ["the hot loops table has no rows (or write 'Hot loops: none: <why>')"]
+    return [f"hot loop '{cell(r, col(h, 'loop'))}' has no '{name}'" for r in rows
+            for name in ("items", "fields", "data layout") if not cell(r, col(h, name))]
 
 
 def style_checks(d: Doc, rows, cd: int, pr: int, repo: Path) -> list[str]:
@@ -258,6 +289,11 @@ def check_card(d: Doc, repo: Path, tpl: bool) -> list[str]:
         p.append("Acceptance needs at least one '- [ ]' line")
     if d.field("Profile") == "hot-path" and not any("budget" in ln.lower() for ln in acc):
         p.append("hot-path task: Acceptance must mention the budget")
+    layout = d.field("Layout") or ""
+    if not tpl and layout.startswith("<"):
+        p.append("header 'Layout:' still holds the template text (fill it, or delete the line on a card that needs none)")
+    elif d.field("Profile") == "hot-path" and d.field("Coder") == "csharp" and not layout:
+        p.append("C# hot-path task: header needs 'Layout:' with each hot loop's data layout from the plan (or 'none: <why>')")
     if not tpl:
         p += card_plan_link(d, repo)
     return p

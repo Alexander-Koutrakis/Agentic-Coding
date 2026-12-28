@@ -2,6 +2,7 @@
 
 Branch: `feature/<name>` (or `task/<NNN>-<name>` for a standalone task) · Project: `<path to Unity project>/` · Plan: `docs/features/<name>/implementation-plan.md` (<task id>)
 Coder: csharp | shader · Profile: normal | hot-path
+Layout: <each hot loop and its data layout, from the plan | none: why> (C# hot-path cards only; delete the line on others)
 Tests: <test assembly to run | none: compile-only>
 Pipeline: coder → `unity-check` → code reviewer → report to the human.
 Status: todo | in progress | gate PASS | reviewed

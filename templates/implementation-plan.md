@@ -25,6 +25,11 @@ Each row becomes a task card in `docs/tasks/`. One independently testable unit p
 - Harness: scene, camera, resolution, warmup, measured frames, feature ON vs OFF.
 - Baseline: <none yet | link>
 
+Hot loops of the C# tasks: every loop that runs each frame or over many items. The layout goes into the card's `Layout:` line.
+| Loop | Items × how often | Fields it reads and writes | Data layout | Why |
+|---|---|---|---|---|
+| | | | | |
+
 ## Risks
 - <risk> → <what we do about it>
 
