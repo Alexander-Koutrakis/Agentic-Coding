@@ -8,9 +8,10 @@ Reads the first ```scope block of the card:
     tests: may-not-change        # or: may-change
 
 Globs are repo-relative; "*" stays inside one folder, "**" crosses folders. A .meta is allowed when its
-asset (file or folder) is allowed. Changes under <project>/ProjectSettings/ or <project>/Packages/ always
-fail as "needs approval". With tests: may-not-change, a deleted test file, or a test file with fewer test
-attributes or Assert calls than at the merge-base, fails.
+asset (file or folder) is allowed. The card itself may change (status, results) without being listed, as long
+as its scope block is the one at the merge-base; a new card has no earlier block. Changes under
+<project>/ProjectSettings/ or <project>/Packages/ always fail as "needs approval". With tests: may-not-change,
+a deleted test file, or a test file with fewer test attributes or Assert calls than at the merge-base, fails.
 """
 from __future__ import annotations
 
@@ -130,6 +131,17 @@ def check_tests(repo: Path, mb: str, tests: Assemblies, changes: list[Change]) -
     return problems
 
 
+def card_scope_unchanged(repo: Path, mb: str, card: str, now: tuple[list[str], str]) -> bool:
+    """True when the card's scope block still says what it said at the merge-base, or the card is new."""
+    before = read_at(repo, mb, card)
+    if before is None:
+        return True
+    try:
+        return parse_card(before.removeprefix("\ufeff")) == now
+    except CardError:
+        return False
+
+
 def main(argv: list[str] | None = None) -> int:
     p = parser(__doc__.splitlines()[0])
     p.add_argument("--card", required=True, help="task card, relative to the repo root")
@@ -140,6 +152,8 @@ def main(argv: list[str] | None = None) -> int:
     card = repo / args.card
     if not card.is_file():
         raise GateError(f"task card not found: {args.card}")
+    if not card.resolve().is_relative_to(repo.resolve()):
+        raise GateError(f"task card is outside the repo: {args.card}")
     try:
         text = card.read_text(encoding="utf-8-sig")
     except UnicodeDecodeError:
@@ -151,16 +165,22 @@ def main(argv: list[str] | None = None) -> int:
 
     scope = Scope(allow)
     changes = changed_files(repo, args.base)
+    mb = merge_base(repo, args.base)
+    card_path = card.resolve().relative_to(repo.resolve()).as_posix()
+    card_ok = card_scope_unchanged(repo, mb, card_path, (allow, tests_rule))
     protected = (f"{project}/ProjectSettings/", f"{project}/Packages/")
     problems: list[str] = []
     for c in changes:
         for path in filter(None, (c.path, c.old_path)):
             if path.startswith(protected):
                 problems.append(f"needs approval (ProjectSettings/Packages): {path}")
-            elif not scope.allows(path):
+            elif scope.allows(path) or (path == card_path and card_ok):
+                continue
+            elif path == card_path:
+                problems.append(f"card's scope block changed, needs approval: {path}")
+            else:
                 problems.append(f"outside card scope: {path}")
     if tests_rule == "may-not-change":
-        mb = merge_base(repo, args.base)
         problems += check_tests(repo, mb, Assemblies(repo, project, mb), changes)
 
     problems = list(dict.fromkeys(problems))

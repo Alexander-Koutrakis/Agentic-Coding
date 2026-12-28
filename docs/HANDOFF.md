@@ -21,9 +21,14 @@ Read this first; read `docs/IMPLEMENTATION_PLAN.md` when a change touches a deci
 
 ## Session log
 
+### 2026-12-28 (settings restore, card in scope) — task 021
+- `unity-check` step 7 no longer calls `AssetDatabase.SaveAssets()`: after a PlayMode run it resets `enterPlayModeOptions` in the Editor and restores `EditorSettings.asset` with git. Checked in the Sacrifice Editor (6000.3.10f1): `SaveAssetIfDirty` leaves a `ProjectSettings/` file unwritten and dirty; the new steps leave no git change and save no other asset. Rehearsed on a simulated leftover, not after a real PlayMode run.
+- `scope_check` accepts changes to the task's own card without an `allow` line, unless its scope block changed (DC-7, IS-2). A card that lists itself under `allow` is treated as before.
+- Script tests: 270 passed (8 new).
+
 ### 2026-12-28 (rules trim landed, from a Sacrifice session)
 - Merged `chore/branches-not-worktrees` (D33-D35) into `main`. Until now sessions loaded the installed copy `C:\tools\agentic-kit` at `96f6047`, so the role skills did not point to a project's own style guide.
-- Added 12 friction entries (TF-1 to IS-2) that existed only as uncommitted edits in that copy. IS-2 is due: `scope_check` should ignore the card file recorded by `file_gates.py begin`.
+- Added 12 friction entries (TF-1 to IS-2) that existed only as uncommitted edits in that copy.
 - The installed copy is a second clone: after a change here, update it with `git pull --ff-only`, or sessions keep the old skills.
 - Script tests: 262 passed. The trimmed Unity skills are still not exercised in Unity.
 
